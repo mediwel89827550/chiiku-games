@@ -1456,24 +1456,26 @@
       }
 
       /* ---------- sugoroku (すごろく) ----------
-         A short 20-square snake board (スタート + 18 squares + ゴール).
-         Event squares only ever help: fruit/balloon squares move you
-         forward, star squares let you roll again. Nothing sends you
-         back and nobody ever has to sit a turn out. */
+         A 30-square snake board (スタート + 28 squares + ゴール) in
+         6 columns x 5 rows, so the longer course still fits a phone
+         screen without shrinking the dice. Event squares only ever
+         help: fruit/balloon squares move you forward, star squares
+         let you roll again. Nothing sends you back and nobody ever
+         has to sit a turn out. */
       .sg-board {
-        display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
-        max-width: 560px; margin: 14px auto 4px;
+        display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px;
+        max-width: 600px; margin: 14px auto 4px;
       }
       .sg-cell {
-        position: relative; aspect-ratio: 1 / 1; border-radius: 16px;
+        position: relative; aspect-ratio: 1 / 1; border-radius: 14px;
         border: 3px solid var(--line); background: var(--surface-2);
         display: flex; align-items: center; justify-content: center;
       }
       .sg-cell .sg-num {
-        position: absolute; top: 4px; left: 8px;
-        font-size: clamp(0.8rem, 2.6vw, 1rem); font-weight: 800; color: var(--muted);
+        position: absolute; top: 2px; left: 6px; z-index: 2;
+        font-size: clamp(0.7rem, 2.2vw, 0.95rem); font-weight: 800; color: var(--muted);
       }
-      .sg-cell .sg-emoji { font-size: clamp(1.5rem, 6vw, 2.3rem); line-height: 1; }
+      .sg-cell .sg-emoji { font-size: clamp(1.25rem, 5vw, 2rem); line-height: 1; }
       .sg-cell.event { background: var(--sg-soft); border-color: var(--sg); }
       .sg-cell.start { background: var(--green-soft); border-color: var(--green); }
       .sg-cell.goal  { background: var(--gold-soft);  border-color: var(--gold); }
@@ -1482,7 +1484,11 @@
         position: absolute; bottom: 3px; left: 0; right: 0;
         display: flex; justify-content: center; gap: 2px; pointer-events: none;
       }
-      .sg-piece { font-size: clamp(1.3rem, 5vw, 1.9rem); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
+      .sg-piece { font-size: clamp(1.05rem, 4.2vw, 1.6rem); line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25)); }
+      /* three pieces sharing one square shrink a little so all of
+         them stay inside the cell on a phone */
+      .sg-pieces.many { gap: 0; }
+      .sg-pieces.many .sg-piece { font-size: clamp(0.85rem, 3.4vw, 1.3rem); }
       .sg-piece.hop { animation: sg-hop 0.3s ease; }
       @keyframes sg-hop {
         0% { transform: translateY(0); }
@@ -3418,9 +3424,10 @@
         </div>
         <div class="stage">
           <div class="mode-row" id="sg-modes">
-            <span class="row-label">あいてを えらんでね</span>
+            <span class="row-label">だれと あそぶ？</span>
             <button class="pill-btn selected" type="button" data-mode="cpu">🤖 コンピュータ</button>
             <button class="pill-btn" type="button" data-mode="2p">👥 ふたりで</button>
+            <button class="pill-btn" type="button" data-mode="3p">👨‍👩‍👧 さんにんで</button>
           </div>
           <p class="turn-banner" id="sg-status"></p>
           <p class="score-line" id="sg-positions"></p>
@@ -10151,28 +10158,34 @@
       });
 
       /* ================= 27. SUGOROKU (すごろく) =================
-         A short 20-square board race: tap the big dice, watch it roll,
+         A 30-square board race: tap the big dice, watch it roll,
          and the piece hops that many squares toward the goal. Event
          squares only ever help — fruit and balloon squares hop you
          forward, star squares let you roll again — nobody is ever sent
-         back and nobody sits a turn out. CPU mode or pass-and-play 2P;
+         back and nobody sits a turn out. CPU mode, or pass-and-play
+         with 2 or 3 players taking turns on the same screen;
          reaching the goal (overshoot still counts) is celebrated. */
-      var SG_GOAL = 19; /* squares 0 (スタート) .. 19 (ゴール) */
+      var SG_GOAL = 29; /* squares 0 (スタート) .. 29 (ゴール) */
+      var SG_COLS = 6;
       var SG_EVENTS = {
         3:  { e: "🍎", type: "plus",  n: 1, text: "りんごの マス！ りんごを たべて、1つ すすむよ" },
-        6:  { e: "⭐", type: "again", text: "ほしの マス！ もう1回 サイコロを ふれるよ" },
-        9:  { e: "🍓", type: "plus",  n: 1, text: "いちごの マス！ いちごを たべて、1つ すすむよ" },
-        12: { e: "🎈", type: "plus",  n: 2, text: "ふうせんの マス！ ふうせんに のって、2つ すすむよ" },
-        15: { e: "⭐", type: "again", text: "ほしの マス！ もう1回 サイコロを ふれるよ" },
-        17: { e: "🍇", type: "plus",  n: 1, text: "ぶどうの マス！ ぶどうを たべて、1つ すすむよ" }
+        5:  { e: "⭐", type: "again", text: "ほしの マス！ もう1回 サイコロを ふれるよ" },
+        8:  { e: "🍓", type: "plus",  n: 1, text: "いちごの マス！ いちごを たべて、1つ すすむよ" },
+        11: { e: "🎈", type: "plus",  n: 2, text: "ふうせんの マス！ ふうせんに のって、2つ すすむよ" },
+        14: { e: "⭐", type: "again", text: "ほしの マス！ もう1回 サイコロを ふれるよ" },
+        17: { e: "🍇", type: "plus",  n: 1, text: "ぶどうの マス！ ぶどうを たべて、1つ すすむよ" },
+        20: { e: "🍊", type: "plus",  n: 2, text: "みかんの マス！ みかんを たべて、2つ すすむよ" },
+        23: { e: "⭐", type: "again", text: "ほしの マス！ もう1回 サイコロを ふれるよ" },
+        26: { e: "🍒", type: "plus",  n: 1, text: "さくらんぼの マス！ さくらんぼを たべて、1つ すすむよ" }
       };
       var SG_PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-      var sg = { mode: "cpu", pos: [0, 0], turn: 0, over: false, busy: false, token: 0, dice: 1 };
+      var sg = { mode: "cpu", pos: [0, 0, 0], turn: 0, over: false, busy: false, token: 0, dice: 1 };
+      function sgCount() { return sg.mode === "3p" ? 3 : 2; }
       function sgName(p) {
         if (sg.mode === "cpu") return p === 0 ? "あなた" : "コンピュータ";
-        return p === 0 ? "1P" : "2P";
+        return (p + 1) + "P";
       }
-      function sgMark(p) { return p === 0 ? "🐰" : "🐻"; }
+      function sgMark(p) { return ["🐰", "🐻", "🐼"][p]; }
       function sgSetFeedback(text) {
         var fb = document.getElementById("sg-feedback");
         fb.textContent = text;
@@ -10193,9 +10206,9 @@
         var board = document.getElementById("sg-board");
         board.innerHTML = "";
         for (var i = 0; i <= SG_GOAL; i++) {
-          var row = Math.floor(i / 5);
-          var colInRow = i % 5;
-          var col = (row % 2 === 0) ? colInRow : 4 - colInRow;
+          var row = Math.floor(i / SG_COLS);
+          var colInRow = i % SG_COLS;
+          var col = (row % 2 === 0) ? colInRow : (SG_COLS - 1) - colInRow;
           var ev = SG_EVENTS[i];
           var cell = document.createElement("div");
           cell.className = "sg-cell" +
@@ -10214,14 +10227,17 @@
           cell.appendChild(em);
           var pieces = document.createElement("span");
           pieces.className = "sg-pieces";
-          for (var p = 0; p < 2; p++) {
+          var hereCount = 0;
+          for (var p = 0; p < sgCount(); p++) {
             if (sg.pos[p] === i) {
+              hereCount++;
               var pc = document.createElement("span");
               pc.className = "sg-piece" + (hopPlayer === p ? " hop" : "");
               pc.textContent = sgMark(p);
               pieces.appendChild(pc);
             }
           }
+          if (hereCount >= 3) pieces.className += " many";
           cell.appendChild(pieces);
           board.appendChild(cell);
         }
@@ -10233,10 +10249,12 @@
         } else {
           st.textContent = sgMark(sg.turn) + " " + sgName(sg.turn) + "の ばん";
         }
-        document.getElementById("sg-positions").textContent =
-          "🐰 " + sgName(0) + " ゴールまで あと " + (SG_GOAL - sg.pos[0]) + " マス ・ " +
-          "🐻 " + sgName(1) + " あと " + (SG_GOAL - sg.pos[1]) + " マス";
-        var humanTurn = !sg.over && !sg.busy && (sg.mode === "2p" || sg.turn === 0);
+        var posParts = [];
+        for (var q = 0; q < sgCount(); q++) {
+          posParts.push(sgMark(q) + "\u00a0" + sgName(q) + " あと\u00a0" + (SG_GOAL - sg.pos[q]) + "\u00a0マス");
+        }
+        document.getElementById("sg-positions").textContent = posParts.join(" ・ ");
+        var humanTurn = !sg.over && !sg.busy && (sg.mode !== "cpu" || sg.turn === 0);
         document.getElementById("sg-dice").classList.toggle("locked", !humanTurn);
         document.getElementById("sg-dice-label").textContent =
           sg.over ? "🎉 ゴールしたよ！" :
@@ -10245,7 +10263,7 @@
         sgRenderDice();
       }
       function newSugorokuGame() {
-        sg.pos = [0, 0]; sg.turn = 0; sg.over = false; sg.busy = false; sg.dice = 1;
+        sg.pos = [0, 0, 0]; sg.turn = 0; sg.over = false; sg.busy = false; sg.dice = 1;
         sg.token++;
         sgSetFeedback("");
         renderSg(-1);
@@ -10322,7 +10340,7 @@
       }
       function sgNextTurn(token) {
         if (sg.over) return;
-        sg.turn = 1 - sg.turn;
+        sg.turn = (sg.turn + 1) % sgCount();
         sg.busy = false;
         renderSg(-1);
         if (sg.mode === "cpu" && sg.turn === 1) {
@@ -10346,7 +10364,9 @@
           text = "すごろく マスター！ さいごまで よく がんばったね";
         } else {
           title = "ゴール！ " + sgMark(p) + " " + sgName(p) + "の かち！";
-          text = "ふたりとも さいごまで よく がんばったね！";
+          text = sg.mode === "3p"
+            ? "みんな さいごまで よく がんばったね！"
+            : "ふたりとも さいごまで よく がんばったね！";
         }
         boardWinCelebrate("sugoroku", title, text, document.getElementById("sg-dice"));
       }

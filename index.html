@@ -114,6 +114,8 @@
         --word-soft: #fbdcea;
         --talk: #00796b;
         --talk-soft: #d7f0ea;
+        --flash: #e65100;
+        --flash-soft: #ffe9d6;
         --star: #ffb703;
         --good: #1f9d6c;
         --shadow: 0 6px 0 rgba(61, 50, 41, 0.10), 0 14px 28px rgba(61, 50, 41, 0.10);
@@ -172,6 +174,7 @@
           --abc-soft: #1d3450;
           --word-soft: #4d2236;
           --talk-soft: #1e4038;
+          --flash-soft: #4d2c14;
           --shadow: 0 6px 0 rgba(0, 0, 0, 0.25), 0 14px 28px rgba(0, 0, 0, 0.30);
           --shadow-sm: 0 4px 0 rgba(0, 0, 0, 0.25);
         }
@@ -281,6 +284,7 @@
       .card-abc    { background: var(--abc-soft);    border-color: var(--abc); }
       .card-word   { background: var(--word-soft);   border-color: var(--word); }
       .card-talk   { background: var(--talk-soft);   border-color: var(--talk); }
+      .card-flash  { background: var(--flash-soft);  border-color: var(--flash); }
 
       /* pop tataki (whack-a-mole) — 3x3 holes on a grass field. A big
          friendly face pops up slowly and stays long enough for small
@@ -1055,6 +1059,41 @@
         .talk-qkana { font-size: 0.95rem; }
         .talk-qja { font-size: 1.1rem; }
       }
+
+
+      /* english flashcards (えいご フラッシュカード) — one huge card
+         (emoji + English + katakana + Japanese) tapped to hear the
+         word, category tabs, prev/next, auto-play and shuffle.
+         Everything is finger-sized for ages 3 and 5. */
+      .flash-cats { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+      .flash-cat {
+        border-radius: 999px; padding: 10px 16px; font-size: clamp(1rem, 4.2vw, 1.2rem); font-weight: 800;
+        background: var(--surface-2); border: 3px solid var(--line); box-shadow: var(--shadow-sm); min-height: 56px;
+      }
+      .flash-cat:active { transform: translateY(3px); box-shadow: none; }
+      .flash-cat.on { background: var(--flash); border-color: var(--flash); color: #fff; }
+      .flash-card {
+        display: block; width: 100%; max-width: 480px; margin: 18px auto 0;
+        background: var(--flash-soft); border: 5px solid var(--flash);
+        border-radius: 32px; box-shadow: var(--shadow); padding: 22px 14px 18px;
+        text-align: center;
+      }
+      .flash-card:active { transform: scale(0.98); }
+      .flash-emoji { display: block; font-size: clamp(5.5rem, 26vw, 8.5rem); line-height: 1.15; }
+      .flash-word { display: block; font-size: clamp(2.6rem, 11vw, 4rem); font-weight: 800; line-height: 1.2; color: var(--flash); word-break: break-word; }
+      .flash-kana { display: block; font-size: clamp(1.3rem, 5.5vw, 1.7rem); font-weight: 800; color: var(--muted); margin-top: 2px; }
+      .flash-ja { display: block; font-size: clamp(1.6rem, 6.5vw, 2.2rem); font-weight: 800; margin-top: 4px; }
+      .flash-hear { display: block; font-size: 1rem; font-weight: 800; color: var(--muted); margin-top: 10px; }
+      .flash-nav, .flash-tools {
+        display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+        max-width: 480px; margin: 16px auto 0;
+      }
+      .flash-nav .pill-btn, .flash-tools .pill-btn {
+        flex: 1 1 0; min-width: 140px; font-size: 1.3rem; min-height: 68px; padding: 14px 10px;
+      }
+      .flash-nav .flash-next { background: var(--flash); border-color: var(--flash); color: #fff; }
+      .flash-tools .pill-btn.on { background: var(--flash); border-color: var(--flash); color: #fff; }
+      .flash-progress { text-align: center; font-size: 1.2rem; font-weight: 800; color: var(--muted); margin-top: 14px; }
 
       /* ---------- game screens ---------- */
       .screen { display: none; }
@@ -2664,6 +2703,10 @@
             <span class="big-emoji">💬</span>
             <span class="g-name">えいご かいわ クイズ</span>
           </button>
+          <button class="game-card card-flash" type="button" data-goto="screen-flash">
+            <span class="big-emoji">🎴</span>
+            <span class="g-name">えいご フラッシュカード</span>
+          </button>
         </div>
         <p class="menu-note">🔊 もんだいは こえで よんでくれるよ（きこえないときは、iPadの おんりょうと サイレントモードを チェックしてね）</p>
       </div>
@@ -4112,6 +4155,44 @@
       </div>
     </section>
 
+
+    <!-- ======== ENGLISH FLASHCARDS ======== -->
+    <section class="screen" id="screen-flash">
+      <div class="wrap">
+        <div class="game-head">
+          <button class="back-btn" type="button" data-goto="screen-menu">← もどる</button>
+          <span class="game-title">えいご フラッシュカード</span>
+          <span class="round-chip"><span id="flash-pos">1</span> / <span id="flash-total">43</span> まい</span>
+        </div>
+        <div class="stage">
+          <div class="flash-cats" role="group" aria-label="なかまを えらぶ">
+            <button class="flash-cat on" type="button" data-flash-cat="all">🌈 ぜんぶ</button>
+            <button class="flash-cat" type="button" data-flash-cat="animal">🐶 どうぶつ</button>
+            <button class="flash-cat" type="button" data-flash-cat="food">🍎 たべもの</button>
+            <button class="flash-cat" type="button" data-flash-cat="color">🔴 いろ</button>
+            <button class="flash-cat" type="button" data-flash-cat="vehicle">🚗 のりもの</button>
+            <button class="flash-cat" type="button" data-flash-cat="nature">🌸 しぜん</button>
+          </div>
+          <button class="flash-card" type="button" id="flash-card" aria-label="カードを よむ">
+            <span class="flash-emoji" id="flash-emoji">🐶</span>
+            <span class="flash-word" id="flash-word">dog</span>
+            <span class="flash-kana" id="flash-kana">ドッグ</span>
+            <span class="flash-ja" id="flash-ja">いぬ</span>
+            <span class="flash-hear">🔊 タッチすると こえが でるよ</span>
+          </button>
+          <div class="flash-progress"><span id="flash-pos2">1</span> / <span id="flash-total2">43</span> まいめ</div>
+          <div class="flash-nav">
+            <button class="pill-btn" type="button" id="flash-prev">◀ まえへ</button>
+            <button class="pill-btn flash-next" type="button" id="flash-next">つぎへ ▶</button>
+          </div>
+          <div class="flash-tools">
+            <button class="pill-btn" type="button" id="flash-auto">▶ じどう</button>
+            <button class="pill-btn" type="button" id="flash-shuffle">🔀 シャッフル</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div class="overlay" id="cele-overlay" role="dialog" aria-modal="true">
       <div class="cele-card">
         <div class="cele-stars">⭐⭐⭐</div>
@@ -4412,6 +4493,10 @@
           var vp0 = document.getElementById("video-player");
           if (vp0) { try { vp0.pause(); } catch (e) {} }
         }
+        if (currentScreen === "screen-flash" && id !== "screen-flash") {
+          stopFlashAuto();
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
         var screens = document.querySelectorAll(".screen");
         for (var i = 0; i < screens.length; i++) screens[i].classList.remove("active");
         document.getElementById(id).classList.add("active");
@@ -4462,6 +4547,7 @@
         if (id === "screen-abc") { currentGame = "abc"; newAbcGame(); }
         if (id === "screen-word") { currentGame = "word"; newWordGame(); }
         if (id === "screen-talk") { currentGame = "talk"; newTalkGame(); }
+        if (id === "screen-flash") { currentGame = "flash"; newFlashGame(); }
         if (id === "screen-menu")     { currentGame = null; try { window.speechSynthesis.cancel(); } catch (e) {} }
       }
       var gotoBtns = document.querySelectorAll("[data-goto]");
@@ -16877,6 +16963,122 @@
         sndTap();
         if (talkDone >= 5) celebrate("すごい！できたね！", "えいごの かいわ 5もん せいかい！えいごで おはなし できたね！");
         else newTalkRound();
+      });
+
+
+      /* ================= english flashcards =================
+         One big card at a time from EN_WORDS (the same 43 words as
+         the word quiz). Tap the card to hear English then Japanese.
+         Category tabs filter the deck; prev/next wrap around; auto
+         flips and reads every few seconds until stopped or the
+         screen is left; shuffle reorders the current deck. */
+      var flashCat = "all", flashList = [], flashIdx = 0, flashTimer = null;
+      function flashDeck() {
+        if (flashCat === "all") return EN_WORDS.slice();
+        return EN_WORDS.filter(function (x) { return x.cat === flashCat; });
+      }
+      function flashRender() {
+        var item = flashList[flashIdx];
+        if (!item) return;
+        document.getElementById("flash-emoji").textContent = item.e;
+        document.getElementById("flash-word").textContent = item.w;
+        document.getElementById("flash-kana").textContent = item.kana;
+        document.getElementById("flash-ja").textContent = item.ja;
+        document.getElementById("flash-pos").textContent = String(flashIdx + 1);
+        document.getElementById("flash-total").textContent = String(flashList.length);
+        document.getElementById("flash-pos2").textContent = String(flashIdx + 1);
+        document.getElementById("flash-total2").textContent = String(flashList.length);
+      }
+      function flashSpeak() {
+        var item = flashList[flashIdx];
+        if (!item) return;
+        speakMix([["en", item.w + "."], ["ja", item.ja + "だよ"]]);
+      }
+      function flashStep(dir) {
+        if (!flashList.length) return;
+        flashIdx = (flashIdx + dir + flashList.length) % flashList.length;
+        flashRender();
+        flashSpeak();
+      }
+      function stopFlashAuto() {
+        if (flashTimer) { clearInterval(flashTimer); flashTimer = null; }
+        var b = document.getElementById("flash-auto");
+        if (b) { b.textContent = "▶ じどう"; b.classList.remove("on"); }
+      }
+      function startFlashAuto() {
+        stopFlashAuto();
+        var b = document.getElementById("flash-auto");
+        b.textContent = "⏸ とめる";
+        b.classList.add("on");
+        flashSpeak();
+        flashTimer = setInterval(function () {
+          if (currentScreen !== "screen-flash") { stopFlashAuto(); return; }
+          flashStep(1);
+        }, 3500);
+      }
+      function flashRestartAuto() {
+        if (!flashTimer) return;
+        clearInterval(flashTimer);
+        flashTimer = setInterval(function () {
+          if (currentScreen !== "screen-flash") { stopFlashAuto(); return; }
+          flashStep(1);
+        }, 3500);
+      }
+      function newFlashGame() {
+        stopFlashAuto();
+        flashCat = "all";
+        flashList = flashDeck();
+        flashIdx = 0;
+        var tabs = document.querySelectorAll("[data-flash-cat]");
+        tabs.forEach(function (t) { t.classList.toggle("on", t.getAttribute("data-flash-cat") === "all"); });
+        flashRender();
+        flashSpeak();
+      }
+      document.getElementById("flash-card").addEventListener("click", function () {
+        sndTap();
+        flashSpeak();
+        flashRestartAuto();
+      });
+      document.getElementById("flash-next").addEventListener("click", function () {
+        sndTap();
+        flashStep(1);
+        flashRestartAuto();
+      });
+      document.getElementById("flash-prev").addEventListener("click", function () {
+        sndTap();
+        flashStep(-1);
+        flashRestartAuto();
+      });
+      document.getElementById("flash-auto").addEventListener("click", function () {
+        sndTap();
+        if (flashTimer) {
+          stopFlashAuto();
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        } else {
+          startFlashAuto();
+        }
+      });
+      document.getElementById("flash-shuffle").addEventListener("click", function () {
+        sndTap();
+        flashList = shuffle(flashList);
+        flashIdx = 0;
+        flashRender();
+        flashSpeak();
+        flashRestartAuto();
+      });
+      document.querySelectorAll("[data-flash-cat]").forEach(function (t) {
+        t.addEventListener("click", function () {
+          sndTap();
+          flashCat = t.getAttribute("data-flash-cat");
+          document.querySelectorAll("[data-flash-cat]").forEach(function (x) {
+            x.classList.toggle("on", x === t);
+          });
+          flashList = flashDeck();
+          flashIdx = 0;
+          flashRender();
+          flashSpeak();
+          flashRestartAuto();
+        });
       });
 
       window.__zhiikuReady = true;

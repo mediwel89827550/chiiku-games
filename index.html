@@ -4495,6 +4495,7 @@
         }
         if (currentScreen === "screen-flash" && id !== "screen-flash") {
           stopFlashAuto();
+          stopFlashAudio();
           try { window.speechSynthesis.cancel(); } catch (e) {}
         }
         var screens = document.querySelectorAll(".screen");
@@ -16971,7 +16972,14 @@
          the word quiz). Tap the card to hear English then Japanese.
          Category tabs filter the deck; prev/next wrap around; auto
          flips and reads every few seconds until stopped or the
-         screen is left; shuffle reorders the current deck. */
+         screen is left; shuffle reorders the current deck.
+         Voice is pre-generated mp3 files (assets/voice/<word>.mp3,
+         English then Japanese in one file), not speechSynthesis:
+         on iPad Safari the synthesizer stayed silent here. One
+         shared <audio> element is reused for every card so that
+         after the first tap (a user gesture) auto-play can keep
+         flipping and speaking on iOS. If file playback fails,
+         fall back to speechSynthesis. */
       var flashCat = "all", flashList = [], flashIdx = 0, flashTimer = null;
       function flashDeck() {
         if (flashCat === "all") return EN_WORDS.slice();
@@ -16989,10 +16997,42 @@
         document.getElementById("flash-pos2").textContent = String(flashIdx + 1);
         document.getElementById("flash-total2").textContent = String(flashList.length);
       }
+      var flashAudio = null;
+      function flashAudioEl() {
+        if (!flashAudio) {
+          flashAudio = new Audio();
+          flashAudio.preload = "auto";
+        }
+        return flashAudio;
+      }
+      function stopFlashAudio() {
+        if (flashAudio) {
+          try { flashAudio.pause(); flashAudio.currentTime = 0; } catch (e) {}
+        }
+      }
       function flashSpeak() {
         var item = flashList[flashIdx];
-        if (!item) return;
-        speakMix([["en", item.w + "."], ["ja", item.ja + "だよ"]]);
+        if (!item || !voiceOn) return;
+        var fallback = function () {
+          speakMix([["en", item.w + "."], ["ja", item.ja + "だよ"]]);
+        };
+        try {
+          var a = flashAudioEl();
+          a.onerror = fallback;
+          a.pause();
+          a.src = "assets/voice/" + item.w + ".mp3";
+          a.currentTime = 0;
+          var p = a.play();
+          if (p && p.catch) {
+            p.catch(function (err) {
+              /* AbortError = a newer tap interrupted this play; the
+                 newer card is already speaking, so stay quiet. */
+              if (!err || err.name !== "AbortError") fallback();
+            });
+          }
+        } catch (e) {
+          fallback();
+        }
       }
       function flashStep(dir) {
         if (!flashList.length) return;
@@ -17053,6 +17093,7 @@
         sndTap();
         if (flashTimer) {
           stopFlashAuto();
+          stopFlashAudio();
           try { window.speechSynthesis.cancel(); } catch (e) {}
         } else {
           startFlashAuto();
